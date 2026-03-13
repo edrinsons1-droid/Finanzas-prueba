@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App - Bienvenido</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="landing-body">
+    
+    <nav class="navbar border-bottom">
+        <div class="nav-brand">FintechApp</div>
+        <div class="nav-links" id="nav-actions">
+            <a href="#features">Características</a>
+            <a href="#comments-section">Comunidad</a>
+            <!-- Se llenará vía JS -->
+        </div>
+    </nav>
+
+    <main>
+        <header class="hero-section">
+            <div class="hero-content">
+                <span class="badge">Gestión Inteligente</span>
+                <h1 class="hero-title">Toma el control absoluto de tus finanzas.</h1>
+                <p class="hero-subtitle">Tu plataforma personal y empresarial para análisis de gastos, presupuestos dinámicos y cumplimiento de metas con IA.</p>
+                <div class="hero-actions">
+                    <a href="login.html" class="btn-primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">Abre tu cuenta hoy</a>
+                </div>
+            </div>
+            <div class="hero-image-wrapper">
+                <div class="hero-blob"></div>
+                <!-- Abstract financial dashboard illustration placeholder -->
+                <div class="glass-card mockup-card">
+                    <div class="mockup-header">
+                        <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="mockup-line w-75"></div>
+                        <div class="mockup-line w-50"></div>
+                        <div class="mockup-chart"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section id="features" class="features-section">
+            <h2 class="section-title">Herramientas creadas para tu éxito</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Dashboard Inteligente</h3>
+                    <p>Visualiza tus ingresos y gastos en tiempo real con gráficos interactivos y análisis automatizados.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Metas Financieras</h3>
+                    <p>Establece objetivos de ahorro y rastrea tu progreso de manera visual. Alcanza tus sueños más rápido.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>Asistente de IA</h3>
+                    <p>Consulta tus dudas financieras y obtén resúmenes de tus movimientos usando nuestro chatbot inteligente.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seccion Comentarios -->
+        <section id="comments-section" class="features-section" style="background-color: var(--card-bg); border-top: 1px solid var(--border-color);">
+            <h2 class="section-title">Comentarios de la Comunidad</h2>
+            
+            <div class="card" style="max-width: 600px; margin: 0 auto 2rem auto; text-align: left;">
+                <div id="comment-form-container">
+                    <p style="margin-bottom: 1rem; color: var(--text-muted);">Inicia sesión para compartir tu experiencia con FintechApp.</p>
+                    <a href="login.html?redirect=index.html#comments-section" class="btn-primary" style="display:inline-block;">Iniciar Sesión / Registrarse</a>
+                </div>
+            </div>
+
+            <div id="comments-list" style="max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; text-align: left;">
+                <p style="text-align:center; color: var(--text-muted);">Cargando comentarios...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <p>&copy; 2026 FintechApp. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const navActions = document.getElementById('nav-actions');
+            const commentFormContainer = document.getElementById('comment-form-container');
+            const userId = localStorage.getItem('finance_user_id');
+            const userName = localStorage.getItem('finance_user_name') || 'Usuario';
+
+            if(userId) {
+                // Modify Navbar
+                navActions.innerHTML = `
+                    <a href="#features">Características</a>
+                    <a href="#comments-section">Comunidad</a>
+                    <span style="color:var(--text-muted); font-size:0.9rem;">Hola, ${userName}</span>
+                    <a href="dashboard.html" class="btn-primary">Ir a mi Dashboard</a>
+                `;
+
+                // Modify Comment Form
+                commentFormContainer.innerHTML = `
+                    <form id="new-comment-form">
+                        <textarea id="comment-text" required placeholder="Escribe un comentario..." style="width:100%; padding:0.6rem; border:1px solid var(--border-color); border-radius:6px; resize:vertical; min-height:80px; margin-bottom: 0.5rem; background: transparent; color: inherit;"></textarea>
+                        <button type="submit" class="btn-primary" id="btn-submit-comment">Publicar Comentario</button>
+                    </form>
+                `;
+
+                document.getElementById('new-comment-form').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById('btn-submit-comment');
+                    const text = document.getElementById('comment-text').value;
+                    btn.disabled = true;
+
+                    await supabaseClient.from('app_comments').insert([{
+                        user_id: userId,
+                        user_name: userName,
+                        texto: text
+                    }]);
+
+                    document.getElementById('comment-text').value = '';
+                    btn.disabled = false;
+                    loadComments();
+                });
+            } else {
+                navActions.innerHTML = `
+                    <a href="#features">Características</a>
+                    <a href="#comments-section">Comunidad</a>
+                    <a href="login.html?redirect=index.html#comments-section" class="btn-secondary">Iniciar Sesión</a>
+                    <a href="login.html?redirect=index.html#comments-section" class="btn-primary">Comenzar Gratis</a>
+                `;
+            }
+
+            loadComments();
+        });
+
+        async function loadComments() {
+            const list = document.getElementById('comments-list');
+            const { data, error } = await supabaseClient
+                .from('app_comments')
+                .select('*')
+                .order('fecha', { ascending: false });
+
+            if (error || !data || data.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color: var(--text-muted);">Aún no hay comentarios. ¡Sé el primero en dejar uno!</p>';
+                return;
+            }
+
+            list.innerHTML = '';
+            data.forEach(c => {
+                const date = new Date(c.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+                list.insertAdjacentHTML('beforeend', `
+                    <div class="card" style="padding: 1rem;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                            <strong style="color:var(--primary-color);">${c.user_name || 'Anónimo'}</strong>
+                            <span style="font-size:0.8rem; color:var(--text-muted);">${date}</span>
+                        </div>
+                        <p style="font-size:0.95rem; line-height:1.4;">${c.texto.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>
+                    </div>
+                `);
+            });
+        }
+    </script>
+</body>
+</html>

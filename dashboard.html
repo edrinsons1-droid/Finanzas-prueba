@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="dashboard-body">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>FintechApp</h2>
+            <p id="user-display" style="font-size: 0.8rem; color:var(--text-muted);">Cargando...</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#" class="active" data-section="sec-dashboard">Dashboard</a></li>
+            <li><a href="#" data-section="sec-ingresos">Transacciones</a></li>
+            <li><a href="#" data-section="sec-metas">Metas Financieras</a></li>
+        </ul>
+        <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:0.5rem;">
+            <button id="theme-toggle" class="btn-secondary" style="width:100%; text-align:center;">🌙 Modo Oscuro</button>
+            <button id="btn-logout" class="btn-secondary" style="width:100%; text-align:center;">Cerrar Sesión</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- SECTION: DASHBOARD -->
+        <section id="sec-dashboard" class="content-section active">
+            <header class="page-header">
+                <h1>Resumen Financiero</h1>
+            </header>
+
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <p>Balance Total</p>
+                    <h2 id="kpi-balance">$0.00</h2>
+                </div>
+                <div class="kpi-card">
+                    <p>Total Ingresos</p>
+                    <h2 id="kpi-ingresos" class="text-success">$0.00</h2>
+                </div>
+                <div class="kpi-card">
+                    <p>Total Gastos</p>
+                    <h2 id="kpi-gastos" class="text-danger">$0.00</h2>
+                </div>
+                <div class="kpi-card">
+                    <p>Último Movimiento</p>
+                    <h2 id="kpi-ultimo" style="font-size:1.2rem; margin-top:0.8rem;">-</h2>
+                </div>
+            </div>
+
+            <!-- Monthly Budget Widget -->
+            <div class="card mb-2">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+                    <h3>Presupuesto Mensual</h3>
+                    <button id="btn-edit-budget" class="btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.8rem;">Editar Límite</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size: 0.85rem; margin-bottom:0.5rem;">
+                    <span>Gastado: <strong id="budget-spent">$0</strong></span>
+                    <span>Límite: <strong id="budget-limit">$0</strong></span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="budget-bar" class="progress-bar-fill" style="width: 0%; transition: width 0.5s, background-color 0.5s;"></div>
+                </div>
+                <p id="budget-status" style="font-size:0.85rem; color:var(--text-muted); margin-top:0.5rem;"></p>
+            </div>
+
+            <!-- Smart Analysis -->
+            <div class="analysis-panel card mb-2" id="smart-analysis-container">
+                <h3>Vistazo Inteligente 💡</h3>
+                <ul id="analysis-list" style="margin-top: 1rem; color: var(--text-muted); list-style-position: inside;">
+                    <li>Cargando análisis...</li>
+                </ul>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid mb-2">
+                <div class="card">
+                    <h3>Gastos por Categoría</h3>
+                    <div class="chart-container"><canvas id="pieChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <h3>Evolución Mensual (Gastos vs Ingresos)</h3>
+                    <div class="chart-container"><canvas id="barChart"></canvas></div>
+                </div>
+                <div class="card" style="grid-column: 1 / -1;">
+                    <h3>Evolución del Balance</h3>
+                    <div class="chart-container" style="height: 250px;"><canvas id="lineChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="card mb-2">
+                <h3>Contacto al Creador</h3>
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:1rem;">¿Tienes sugerencias o encontraste un error? Envíame un mensaje.</p>
+                <form action="https://formspree.io/f/meerkvkp" method="POST" class="form-grid" target="_blank">
+                    <div class="input-group">
+                        <label>Tu Correo Electrónico</label>
+                        <input type="email" name="email" required placeholder="correo@ejemplo.com" class="form-control" style="border: 1px solid var(--border-color); border-radius: 6px; padding: 0.6rem; margin-top: 0.4rem; background: transparent; color: inherit;">
+                    </div>
+                    <div class="input-group" style="grid-column: 1/-1;">
+                        <label>Mensaje</label>
+                        <textarea name="message" required placeholder="Escribe tu mensaje aquí..." style="width:100%; padding:0.6rem; border:1px solid var(--border-color); border-radius:6px; resize:vertical; min-height:80px; margin-top: 0.4rem; font-family: inherit; background: transparent; color: inherit;"></textarea>
+                    </div>
+                    <div style="grid-column: 1/-1;">
+                        <button type="submit" class="btn-primary">Enviar Mensaje</button>
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+        <!-- SECTION: TRANSACCIONES -->
+        <section id="sec-ingresos" class="content-section" style="display:none;">
+            <header class="page-header">
+                <h1>Gestión de Transacciones</h1>
+            </header>
+
+            <div class="card mb-2">
+                <h3>Registrar Movimiento</h3>
+                <form id="form-trx" class="form-grid">
+                    <input type="hidden" id="trx-id">
+                    <div class="input-group">
+                        <label>Tipo</label>
+                        <select id="trx-tipo" required>
+                            <option value="gasto">Gasto (-)</option>
+                            <option value="ingreso">Ingreso (+)</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Nombre/Concepto</label>
+                        <input type="text" id="trx-nombre" required placeholder="Ej. Compra súper">
+                    </div>
+                    <div class="input-group">
+                        <label>Categoría</label>
+                        <input type="text" id="trx-categoria" required placeholder="Ej. Comida">
+                    </div>
+                    <div class="input-group">
+                        <label>Monto</label>
+                        <input type="number" id="trx-monto" required min="1" step="0.01">
+                    </div>
+                    <div class="input-group">
+                        <label>Fecha</label>
+                        <input type="date" id="trx-fecha" required>
+                    </div>
+                    <div class="input-group" style="grid-column: 1/-1;">
+                        <label>Descripción</label>
+                        <input type="text" id="trx-desc">
+                    </div>
+                    <div style="grid-column: 1/-1; display:flex; gap:1rem;">
+                        <button type="submit" class="btn-primary" id="btn-save-trx">Guardar Transacción</button>
+                        <button type="button" class="btn-secondary" id="btn-cancel-trx" style="display:none;">Cancelar Edición</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1rem;">
+                    <h3>Historial</h3>
+                    <div style="display:flex; gap: 0.5rem; align-items:center;">
+                        <input type="date" id="filter-date" class="form-control" style="padding: 0.3rem;">
+                        <input type="text" id="filter-text" class="form-control" placeholder="Buscar..." style="padding: 0.3rem;">
+                        <button id="btn-export-csv" class="btn-secondary" style="padding: 0.3rem 0.8rem; height: 100%; border-color: var(--success-color); color: var(--success-color);">CSV</button>
+                        <button id="btn-delete-all" class="btn-primary" style="background:var(--danger-color); padding: 0.3rem 0.8rem; height: 100%;">Borrar Todo</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Concepto</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-trx">
+                            <!-- dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: METAS -->
+        <section id="sec-metas" class="content-section" style="display:none;">
+            <header class="page-header">
+                <h1>Metas Financieras</h1>
+            </header>
+
+            <div class="card mb-2">
+                <h3>Nueva Meta</h3>
+                <form id="form-meta" class="form-grid">
+                    <div class="input-group">
+                        <label>Nombre de la Meta</label>
+                        <input type="text" id="meta-nombre" required placeholder="Ej. Comprar casa">
+                    </div>
+                    <div class="input-group">
+                        <label>Monto Objetivo</label>
+                        <input type="number" id="meta-objetivo" required min="1" step="1">
+                    </div>
+                    <div class="input-group">
+                        <label>Ahorro Actual</label>
+                        <input type="number" id="meta-actual" required min="0" step="1" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Fecha Límite (Opcional)</label>
+                        <input type="date" id="meta-fecha">
+                    </div>
+                    <div style="grid-column: 1/-1;">
+                        <button type="submit" class="btn-primary">Guardar Meta</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="goals-grid" id="goals-container">
+                <!-- dinámico -->
+            </div>
+        </section>
+
+    </main>
+
+    <script src="supabase.js"></script>
+    <script src="charts.js"></script>
+    <script src="app.js"></script>
+
+    <!-- Chatbase Script -->
+    <script>
+    (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="OVQSqVQ1tuCjijtxmeTX_";script.domain="www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();
+    </script>
+</body>
+</html>

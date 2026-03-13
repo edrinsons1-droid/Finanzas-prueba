@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App - Login</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="display:flex; justify-content:center; align-items:center; height:100vh; background-color: var(--bg-color);">
+
+    <div class="card" style="width: 100%; max-width: 400px; padding: 2rem;">
+        <h2 style="text-align: center; color:var(--primary-color); margin-bottom: 1.5rem;" id="form-title">Iniciar Sesión</h2>
+        
+        <form id="auth-form">
+            <div class="input-group" id="group-nombre" style="display:none;">
+                <label>Nombre Completo</label>
+                <input type="text" id="auth-nombre" placeholder="Tu nombre">
+            </div>
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="auth-email" required placeholder="correo@ejemplo.com">
+            </div>
+            <div class="input-group">
+                <label>Contraseña</label>
+                <input type="password" id="auth-password" required placeholder="********">
+            </div>
+            
+            <button type="submit" class="btn-primary" id="btn-submit" style="width: 100%; margin-top: 1rem;">Ingresar</button>
+            <p id="error-msg" style="color:var(--danger-color); font-size: 0.875rem; text-align:center; margin-top: 1rem;"></p>
+        </form>
+
+        <p style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem; color: var(--text-muted);">
+            ¿No tienes cuenta? <a href="#" id="toggle-auth" style="color:var(--primary-color);">Regístrate aquí</a>
+        </p>
+    </div>
+
+    <!-- Primero supabase config, luego script auth -->
+    <script src="supabase.js"></script>
+    <script>
+        let isLogin = true;
+        const toggleAuth = document.getElementById('toggle-auth');
+        const formTitle = document.getElementById('form-title');
+        const groupNombre = document.getElementById('group-nombre');
+        const btnSubmit = document.getElementById('btn-submit');
+        const authForm = document.getElementById('auth-form');
+        const errorMsg = document.getElementById('error-msg');
+        
+        // Redirigir hacia donde vinimos
+        const urlParams = new URLSearchParams(window.location.search);
+        let redirectUrl = urlParams.get('redirect') || 'dashboard.html';
+
+        // Redirigir si ya hay sesión y no se especificó un redirect intencional
+        if(localStorage.getItem('finance_user_id')) {
+            window.location.href = redirectUrl;
+        }
+
+        toggleAuth.addEventListener('click', (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            formTitle.textContent = isLogin ? 'Iniciar Sesión' : 'Crear Cuenta';
+            toggleAuth.textContent = isLogin ? 'Regístrate aquí' : 'Inicia sesión aquí';
+            btnSubmit.textContent = isLogin ? 'Ingresar' : 'Registrarse';
+            toggleAuth.previousSibling.textContent = isLogin ? '¿No tienes cuenta? ' : '¿Ya tienes cuenta? ';
+            groupNombre.style.display = isLogin ? 'none' : 'block';
+            document.getElementById('auth-nombre').required = !isLogin;
+            errorMsg.textContent = '';
+        });
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            btnSubmit.disabled = true;
+            errorMsg.textContent = 'Procesando...';
+            errorMsg.style.color = 'var(--text-color)';
+
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            
+            try {
+                if (isLogin) {
+                    // Start session with Supabase Auth
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({
+                        email: email,
+                        password: password,
+                    });
+                        
+                    if(error || !data.user) {
+                        throw new Error(error ? error.message : "Credenciales inválidas.");
+                    }
+
+                    // Retrieve user data from our custom profile/users table to get the name
+                    const { data: dbUser } = await supabaseClient
+                        .from('users')
+                        .select('nombre')
+                        .eq('email', email)
+                        .single();
+
+                    const userName = dbUser ? dbUser.nombre : email.split('@')[0];
+
+                    // Guardar id
+                    localStorage.setItem('finance_user_id', data.user.id);
+                    localStorage.setItem('finance_user_name', userName);
+                    window.location.href = redirectUrl + window.location.hash;
+                } else {
+                    const nombre = document.getElementById('auth-nombre').value;
+                    
+                    // 1. Sign up built-in Auth
+                    const { data, error } = await supabaseClient.auth.signUp({
+                        email: email,
+                        password: password,
+                        options: {
+                            data: {
+                                nombre: nombre
+                            }
+                        }
+                    });
+                        
+                    if(error) {
+                        throw new Error(error.message || "Error al registrar. Tal vez el correo ya existe.");
+                    }
+
+                    // Check if confirmation is required
+                    if (data?.user && data?.user?.identities?.length === 0) {
+                        throw new Error("Este correo ya está registrado. Por favor inicia sesión.");
+                    }
+
+                    if (data?.session) {
+                        // Insert into our custom table for relationships to work seamlessly
+                        await supabaseClient.from('users').insert([{ id: data.user.id, nombre, email, password }]);
+                        localStorage.setItem('finance_user_id', data.user.id);
+                        localStorage.setItem('finance_user_name', nombre);
+                        window.location.href = redirectUrl + window.location.hash;
+                    } else {
+                        // Email confirmation is required by Supabase settings
+                        errorMsg.style.color = 'var(--success-color)';
+                        errorMsg.textContent = "¡Registro exitoso! Por favor, revisa tu correo electrónico para confirmar tu cuenta y luego inicia sesión.";
+                        // Optionally insert eagerly into users, or handle it on a database trigger.
+                        // For this app, we'll wait for them to confirm if possible, but we'll insert now so it exists
+                        await supabaseClient.from('users').upsert([{ id: data.user.id, nombre, email, password }]).select();
+                    }
+                }
+            } catch(err) {
+                errorMsg.style.color = 'var(--danger-color)';
+                errorMsg.textContent = err.message || "Ocurrió un error.";
+            } finally {
+                btnSubmit.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
