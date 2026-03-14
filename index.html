@@ -12,7 +12,10 @@
 <body class="landing-body">
     
     <nav class="navbar border-bottom">
-        <div class="nav-brand">FintechApp</div>
+        <div class="nav-brand" style="display:flex; align-items:center; gap:0.5rem; color:var(--primary-color);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span style="color:var(--text-color);">FintechApp</span>
+        </div>
         <div class="nav-links" id="nav-actions">
             <a href="#features">Características</a>
             <a href="#comments-section">Comunidad</a>
@@ -24,10 +27,11 @@
         <header class="hero-section">
             <div class="hero-content">
                 <span class="badge">Gestión Inteligente</span>
-                <h1 class="hero-title">Toma el control absoluto de tus finanzas.</h1>
-                <p class="hero-subtitle">Tu plataforma personal y empresarial para análisis de gastos, presupuestos dinámicos y cumplimiento de metas con IA.</p>
+                <h1 class="hero-title">Gestiona tus finanzas de forma inteligente</h1>
+                <p class="hero-subtitle">Controla gastos, ingresos, metas y aprende educación financiera. Tu plataforma personal y empresarial para un futuro más brillante.</p>
                 <div class="hero-actions">
-                    <a href="login.html" class="btn-primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">Abre tu cuenta hoy</a>
+                    <a href="login.html" class="btn-primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">Registrarse</a>
+                    <a href="login.html?redirect=index.html#comments-section" class="btn-secondary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">Explorar Comunidad</a>
                 </div>
             </div>
             <div class="hero-image-wrapper">
@@ -47,23 +51,89 @@
         </header>
 
         <section id="features" class="features-section">
-            <h2 class="section-title">Herramientas creadas para tu éxito</h2>
+            <h2 class="section-title">Nuestras Funciones</h2>
             <div class="features-grid">
                 <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3>Dashboard Inteligente</h3>
-                    <p>Visualiza tus ingresos y gastos en tiempo real con gráficos interactivos y análisis automatizados.</p>
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-color)"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </div>
+                    <h3>Control de Gastos</h3>
+                    <p>Registra y categoriza cada centavo que sale de tu bolsillo para no perder de vista nada.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--success-color)"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+                    </div>
+                    <h3>Registro de Ingresos</h3>
+                    <p>Lleva un conteo exacto de todas tus entradas de dinero, salarios y ganancias extra.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--danger-color)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                    </div>
                     <h3>Metas Financieras</h3>
-                    <p>Establece objetivos de ahorro y rastrea tu progreso de manera visual. Alcanza tus sueños más rápido.</p>
+                    <p>Establece objetivos de ahorro y rastrea tu progreso de manera visual.</p>
                 </div>
                 <div class="feature-card">
-                    <div class="feature-icon">🤖</div>
-                    <h3>Asistente de IA</h3>
-                    <p>Consulta tus dudas financieras y obtén resúmenes de tus movimientos usando nuestro chatbot inteligente.</p>
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary-color)"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <h3>Análisis de Finanzas</h3>
+                    <p>Visualiza tus hábitos de consumo con gráficos interactivos y claros.</p>
                 </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-color)"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </div>
+                    <h3>Dashboard Moderno</h3>
+                    <p>Toda tu información consolidada en un solo lugar, de forma rápida y segura.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--success-color)"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+                    </div>
+                    <h3>Chatbot Financiero</h3>
+                    <p>Un asistente inteligente siempre en línea para resolver tus dudas de educación financiera.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seccion Imagenes Ilustrativas -->
+        <section class="features-section" style="background-color: var(--card-bg);">
+            <h2 class="section-title">Conoce lo que puedes lograr</h2>
+            <div class="images-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto;">
+                <img src="https://placehold.co/400x200/4f46e5/ffffff?text=Finanzas+Personales" alt="Finanzas Personales" style="width:100%; border-radius:12px; height: 200px; object-fit: cover; box-shadow: var(--shadow-md);">
+                <img src="https://placehold.co/400x200/10b981/ffffff?text=Ahorro+e+Ingresos" alt="Ahorro" style="width:100%; border-radius:12px; height: 200px; object-fit: cover; box-shadow: var(--shadow-md);">
+                <img src="https://placehold.co/400x200/0ea5e9/ffffff?text=Inversiones" alt="Inversiones" style="width:100%; border-radius:12px; height: 200px; object-fit: cover; box-shadow: var(--shadow-md);">
+                <img src="https://placehold.co/400x200/f59e0b/ffffff?text=Análisis+Financiero" alt="Analisis Financiero" style="width:100%; border-radius:12px; height: 200px; object-fit: cover; box-shadow: var(--shadow-md);">
+            </div>
+        </section>
+
+        <!-- Seccion Beneficios -->
+        <section class="features-section">
+            <h2 class="section-title">¿Por qué elegir FintechApp?</h2>
+            <div style="max-width: 800px; margin: 0 auto; text-align: left; background: var(--card-bg); padding: 2rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <ul style="list-style-type: none; padding: 0; display: flex; flex-direction: column; gap: 1rem;">
+                    <li style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="display:flex; align-items:center; color:var(--success-color);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <div><strong>Controla tu Dinero:</strong> Mantén el mando absoluto de todo tu flujo de efectivo en un solo panel.</div>
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="display:flex; align-items:center; color:var(--success-color);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <div><strong>Analiza tus Gastos:</strong> Descubre adónde va tu dinero con reportes fáciles de entender y evita gastos innecesarios.</div>
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="display:flex; align-items:center; color:var(--success-color);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <div><strong>Planifica tus Metas:</strong> Compra ese coche, asegura un enganche para una casa o planea tus vacaciones de ensueño con nuestro sistema visual de metas.</div>
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="display:flex; align-items:center; color:var(--success-color);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                        <div><strong>Educación Financiera Gratuita:</strong> Tendrás acceso a recursos exclusivos para aprender a invertir y multiplicar tu patrimonio de forma estructurada.</div>
+                    </li>
+                </ul>
+            </div>
+            <div style="margin-top: 3rem; text-align: center;">
+                <a href="login.html" class="btn-primary" style="padding: 1rem 2.5rem; font-size: 1.2rem;">Entrar al Dashboard</a>
             </div>
         </section>
 
@@ -169,6 +239,11 @@
                 `);
             });
         }
+    </script>
+
+    <!-- Chatbase Script (Global) -->
+    <script>
+    (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="OVQSqVQ1tuCjijtxmeTX_";script.domain="www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();
     </script>
 </body>
 </html>

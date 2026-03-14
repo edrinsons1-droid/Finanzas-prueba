@@ -5,12 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finance App - Dashboard</title>
     <link rel="stylesheet" href="styles.css">
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Local (Fixed tracking prevention) -->
+    <script src="chart.min.js"></script>
     <!-- Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="dashboard-body">
+    <!-- Visual Loader Overlay -->
+    <div id="loader" style="position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg-color); z-index:9999; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+        <div class="spinner" style="width:50px; height:50px; border:5px solid var(--border-color); border-top-color:var(--primary-color); border-radius:50%; animation:spin 1s linear infinite;"></div>
+        <p style="margin-top:1rem; color:var(--text-color); font-weight:500;">Cargando tu plataforma...</p>
+        <style>@keyframes spin { 100% { transform:rotate(360deg); } }</style>
+    </div>
 
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -19,12 +25,24 @@
             <p id="user-display" style="font-size: 0.8rem; color:var(--text-muted);">Cargando...</p>
         </div>
         <ul class="sidebar-menu">
+            <li class="menu-heading" style="color:var(--text-muted); font-size:0.8rem; margin:1rem 0 0.5rem 1rem; text-transform:uppercase;">Menú principal</li>
             <li><a href="#" class="active" data-section="sec-dashboard">Dashboard</a></li>
+            
+            <li class="menu-heading" style="color:var(--text-muted); font-size:0.8rem; margin:1rem 0 0.5rem 1rem; text-transform:uppercase;">Finanzas</li>
             <li><a href="#" data-section="sec-ingresos">Transacciones</a></li>
-            <li><a href="#" data-section="sec-metas">Metas Financieras</a></li>
+            <li><a href="#" data-section="sec-metas">Metas financieras</a></li>
+            
+            <li class="menu-heading" style="color:var(--text-muted); font-size:0.8rem; margin:1rem 0 0.5rem 1rem; text-transform:uppercase;">Ingeniería</li>
+            <li><a href="#" data-section="sec-dap">Analítico de Procesos (DAP)</a></li>
+
+            <li class="menu-heading" style="color:var(--text-muted); font-size:0.8rem; margin:1rem 0 0.5rem 1rem; text-transform:uppercase;">Social</li>
+            <li><a href="#" data-section="sec-comunidad">Comunidad</a></li>
+            <li><a href="#" data-section="sec-amigos">Amigos</a></li>
+            <li><a href="#" data-section="sec-chat">Documentos / Chat</a></li>
         </ul>
         <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:0.5rem;">
-            <button id="theme-toggle" class="btn-secondary" style="width:100%; text-align:center;">🌙 Modo Oscuro</button>
+            <a href="index.html" class="btn-primary" style="width:100%; text-align:center; text-decoration: none;">&#x1F3E0; Ir al Lobby</a>
+            <button id="theme-toggle" class="btn-secondary" style="width:100%; text-align:center;">&#x1F319; Modo Oscuro</button>
             <button id="btn-logout" class="btn-secondary" style="width:100%; text-align:center;">Cerrar Sesión</button>
         </div>
     </aside>
@@ -53,8 +71,8 @@
                     <h2 id="kpi-gastos" class="text-danger">$0.00</h2>
                 </div>
                 <div class="kpi-card">
-                    <p>Último Movimiento</p>
-                    <h2 id="kpi-ultimo" style="font-size:1.2rem; margin-top:0.8rem;">-</h2>
+                    <p>Total Ahorros</p>
+                    <h2 id="kpi-ahorros" class="text-primary">$0.00</h2>
                 </div>
             </div>
 
@@ -76,7 +94,7 @@
 
             <!-- Smart Analysis -->
             <div class="analysis-panel card mb-2" id="smart-analysis-container">
-                <h3>Vistazo Inteligente 💡</h3>
+                <h3>Vistazo Inteligente &#x1F4A1;</h3>
                 <ul id="analysis-list" style="margin-top: 1rem; color: var(--text-muted); list-style-position: inside;">
                     <li>Cargando análisis...</li>
                 </ul>
@@ -142,7 +160,11 @@
                     </div>
                     <div class="input-group">
                         <label>Categoría</label>
-                        <input type="text" id="trx-categoria" required placeholder="Ej. Comida">
+                        <div style="display:flex; gap:0.5rem; align-items:center;">
+                            <select id="trx-categoria" required style="width: 100%;"></select>
+                            <button type="button" class="btn-secondary" id="btn-add-category" style="padding: 0.5rem 0.8rem; height: 100%; white-space:nowrap;">+ Nueva</button>
+                            <button type="button" class="btn-primary" id="btn-delete-category" style="background:var(--danger-color); padding: 0.5rem 0.8rem; height: 100%;">Borrar</button>
+                        </div>
                     </div>
                     <div class="input-group">
                         <label>Monto</label>
@@ -229,11 +251,270 @@
             </div>
         </section>
 
-    </main>
+        <!-- SECTION: COMUNIDAD -->
+        <section id="sec-comunidad" class="content-section" style="display:none;">
+            <header class="page-header">
+                <h1>Comunidad y Educación Financiera</h1>
+                <p style="color:var(--text-muted);">Aprende a controlar, ahorrar e invertir tu dinero para alcanzar la libertad financiera.</p>
+            </header>
+
+            <div class="video-grid">
+                <div class="card video-card">
+                    <iframe src="https://www.youtube.com/embed/J1cWzzRNyE8" title="Educación Financiera 1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Las Reglas del Dinero</h3>
+                        <p>Descubre cómo funciona el dinero y las reglas fundamentales para crear riqueza.</p>
+                    </div>
+                </div>
+                <div class="card video-card">
+                    <iframe src="https://www.youtube.com/embed/SzZtSY7msTs" title="Educación Financiera 2" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Ahorro e Inversión</h3>
+                        <p>Estrategias prácticas para separar tu dinero y ponerlo a trabajar por ti.</p>
+                    </div>
+                </div>
+                <div class="card video-card">
+                    <iframe src="https://www.youtube.com/embed/WF6qLnuh4EA" title="Educación Financiera 3" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Planificación Financiera</h3>
+                        <p>Cómo estructurar tus metas y crear un futuro de libertad financiera real.</p>
+                    </div>
+                </div>
+                <div class="card video-card">
+                    <!-- Placeholder generic video URL for additional requirement -->
+                    <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="Educación Financiera 4" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Emprendimiento</h3>
+                        <p>Los primeros pasos para transformar una idea en un negocio rentable y escalable.</p>
+                    </div>
+                </div>
+                <div class="card video-card">
+                    <iframe src="https://www.youtube.com/embed/6T6XjRMYa3g" title="Libertad Financiera" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Libertad Financiera</h3>
+                        <p>El camino paso a paso para vivir de tus rentas y dejar de intercambiar tiempo por dinero.</p>
+                    </div>
+                </div>
+                <div class="card video-card">
+                    <iframe src="https://www.youtube.com/embed/3A-25Lof4O8" title="Invertir desde cero" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    <div class="video-info">
+                        <h3>Invertir desde Cero</h3>
+                        <p>Los conceptos más básicos y seguros para que tu dinero no pierda valor por la inflación.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+            <!-- SECTION: DAP -->
+        <section id="sec-dap" class="content-section" style="display:none;">
+            <header class="page-header">
+                <div>
+                    <h1>Analítico de Procesos (DAP)</h1>
+                    <p style="color:var(--text-muted);">Crea, analiza y comparte Diagramas Analíticos de Procesos.</p>
+                </div>
+            </header>
+
+            <div class="card mb-2" id="dap-create-section">
+                <h3>Nuevo Proceso DAP</h3>
+                <form id="form-dap-process" class="form-grid" style="grid-template-columns: 1fr auto;">
+                    <div class="input-group">
+                        <input type="text" id="dap-nombre-proceso" required placeholder="Nombre del proceso (Ej: Empaque de producto)">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-primary" style="height: 100%;">Crear Proceso</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Listado de procesos -->
+            <div id="dap-list-section" style="margin-bottom:2rem;">
+                <h3>Mis Procesos (Selecciona uno para editar)</h3>
+                <div id="dap-processes-container" style="display:flex; flex-wrap:wrap; gap:1rem; margin-top:1rem;">
+                    <!-- Generado dinamico -->
+                </div>
+            </div>
+
+            <!-- Editor DAP (oculto por defecto) -->
+            <div class="card mb-2" id="dap-editor-section" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 id="dap-editor-title">Proceso: -</h3>
+                    <div>
+                        <button id="btn-share-dap" class="btn-primary" style="background:#10b981;">Compartir</button>
+                        <button id="btn-close-dap" class="btn-secondary">Cerrar Editor</button>
+                    </div>
+                </div>
+
+                <!-- Formulario Agregar Actividad -->
+                <form id="form-dap-activity" class="form-grid" style="grid-template-columns: 2fr 1fr 1fr 2fr auto; margin-top:1.5rem; align-items:end;">
+                    <div class="input-group">
+                        <label>Actividad</label>
+                        <input type="text" id="dap-act-nombre" required placeholder="Ej: Recibir pedido">
+                    </div>
+                    <div class="input-group">
+                        <label>Tipo</label>
+                        <select id="dap-act-tipo" required>
+                            <option value="Operación">○ Operación</option>
+                            <option value="Inspección">□ Inspección</option>
+                            <option value="Transporte">→ Transporte</option>
+                            <option value="Demora">D Demora</option>
+                            <option value="Almacenamiento">∇ Almacenamiento</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Tiempo (min)</label>
+                        <input type="number" id="dap-act-tiempo" required min="0" value="0">
+                    </div>
+                    <div class="input-group">
+                        <label>Observación (opcional)</label>
+                        <input type="text" id="dap-act-obs" placeholder="Detalles...">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-primary" style="height: 100%;">Añadir</button>
+                    </div>
+                </form>
+
+                <!-- Tabla DAP -->
+                <div class="dap-table-container">
+                    <table class="dap-table">
+                        <thead>
+                            <tr>
+                                <th>Nº</th>
+                                <th>Actividad</th>
+                                <th>Tipo</th>
+                                <th>Tiempo (min)</th>
+                                <th>Observación</th>
+                                <th style="min-width: 100px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dap-table-body">
+                            <!-- dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Flujo Visual DAP -->
+                <div id="dap-flow-container">
+                    <!-- Dinamico -->
+                </div>
+
+                <!-- Estadisticas DAP -->
+                <div class="kpi-grid" style="margin-top: 1rem;" id="dap-stats-container">
+                    <!-- Dinamico -->
+                </div>
+
+                <!-- Grafico DAP -->
+                <div style="margin-top: 2rem; height: 300px;">
+                    <canvas id="dapChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: AMIGOS -->
+        <section id="sec-amigos" class="content-section" style="display:none;">
+            <header class="page-header">
+                <div>
+                    <h1>Comunidad y Amigos</h1>
+                    <p style="color:var(--text-muted);">Busca usuarios y agrégalos a tu red para compartir información.</p>
+                </div>
+            </header>
+
+            <div class="social-layout">
+                <div class="friends-sidebar">
+                    <div class="card" style="padding:1rem;">
+                        <h4 style="margin-bottom:0.5rem;">Buscar Usuarios</h4>
+                        <div style="display:flex; gap:0.5rem;">
+                            <input type="text" id="search-user-input" placeholder="Correo o Nombre" style="flex:1; padding:0.5rem; border:1px solid var(--border-color); border-radius:4px;">
+                            <button id="btn-search-user" class="btn-primary" style="padding:0.5rem 1rem;">Buscar</button>
+                        </div>
+                        <div id="search-results-container" style="margin-top:1rem; display:flex; flex-direction:column; gap:0.5rem;"></div>
+                    </div>
+
+                    <div class="card" style="padding:1rem; flex:1; overflow-y:auto;">
+                        <h4 style="margin-bottom:1rem;">Mis Amigos</h4>
+                        <div id="friends-list-container" style="display:flex; flex-direction:column; gap:0.5rem;">
+                            <!-- dinamico -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-main" style="padding:2rem; justify-content:center; align-items:center; text-align:center;">
+                    <div style="font-size:3rem; margin-bottom:1rem;">&#x1F465;</div>
+                    <h3>Solicitudes de Amistad</h3>
+                    <p style="color:var(--text-muted); margin-bottom:1.5rem;">Administra las invitaciones recibidas.</p>
+                    <div id="friend-requests-container" style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:0.5rem;">
+                        <!-- dinamico -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: CHAT -->
+        <section id="sec-chat" class="content-section" style="display:none;">
+            <header class="page-header">
+                <h1>Chat de Inversores</h1>
+            </header>
+
+            <div class="social-layout">
+                <!-- Sidebar de contactos -->
+                <div class="friends-sidebar">
+                    <h3 style="margin-bottom:0.5rem;">Chats Activos</h3>
+                    <div id="chat-friends-list" style="display:flex; flex-direction:column; gap:0.5rem; overflow-y:auto;">
+                        <!-- dinámico -->
+                    </div>
+                </div>
+
+                <!-- Zona principal del chat -->
+                <div class="chat-main" id="chat-area-container" style="display:none;">
+                    <div class="chat-header" id="chat-active-header">
+                        <h3 id="chat-active-name" style="margin:0;">Selecciona un amigo</h3>
+                    </div>
+                    <div class="chat-messages" id="chat-messages-container">
+                        <!-- dinamico -->
+                    </div>
+                    <div class="chat-input-area">
+                        <button id="btn-chat-attach" class="btn-secondary" style="padding: 0.6rem; border-radius:50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center;" title="Compartir Reporte / DAP">&#x1F4CE;</button>
+                        <input type="text" id="chat-input-msg" placeholder="Escribe un mensaje..." style="flex:1; padding:0.6rem; border:1px solid var(--border-color); border-radius:20px;">
+                        <button id="btn-chat-send" class="btn-primary" style="padding: 0.6rem 1.2rem; border-radius:20px;">Enviar</button>
+                    </div>
+                </div>
+                
+                <!-- Oculto si no hay chat seleccionado -->
+                <div class="chat-main" id="chat-empty-state" style="justify-content:center; align-items:center; text-align:center;">
+                    <div style="font-size:3rem; margin-bottom:1rem;">&#x1F4AC;</div>
+                    <h3>Tus mensajes</h3>
+                    <p style="color:var(--text-muted);">Selecciona un amigo para iniciar la conversación o compartir documentos e informes DAP.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal de Compartir Global -->
+        <div id="share-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;">
+            <div class="card" style="width:90%; max-width:400px; padding:2rem; position:relative;">
+                <button id="close-share-modal" style="position:absolute; top:1rem; right:1rem; background:transparent; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-color);">&times;</button>
+                <h3 style="margin-bottom:1.5rem;">Compartir Información</h3>
+                <p id="share-item-name" style="color:var(--primary-color); font-weight:bold; margin-bottom:1.5rem;">[Item]</p>
+                
+                <div style="display:flex; flex-direction:column; gap:1rem;">
+                    <button class="btn-primary" id="share-whatsapp" style="background:#25d366; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+                        <span>&#x1F4F1;</span> WhatsApp
+                    </button>
+                    <button class="btn-primary" id="share-email" style="background:#ea4335; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+                        <span>&#x1F4E7;</span> Correo Electrónico
+                    </button>
+                    <button class="btn-secondary" id="share-internal" style="display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+                        <span>&#x1F4AC;</span> Chat Interno
+                    </button>
+                </div>
+            </div>
+        </div></main>
+
+    <!-- Toasts Notifications -->
+    <div id="toast-container"></div>
 
     <script src="supabase.js"></script>
     <script src="charts.js"></script>
     <script src="app.js"></script>
+    <script src="ecosystem.js"></script>
 
     <!-- Chatbase Script -->
     <script>
@@ -241,3 +522,4 @@
     </script>
 </body>
 </html>
+

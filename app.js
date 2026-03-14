@@ -1,14 +1,34 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Validar Usuario y cargar datos
-    if(!APP_STATE.userId && !window.location.href.includes('index.html') && !window.location.href.includes('login.html')) {
-        return; // Redirected by supabase.js
-    }
+    try {
+        // 1 iniciar supabase & 2 obtener usuario & 3 guardar userId
+        await initUser();
+        requireAuth();
 
-    if(APP_STATE.userId && document.getElementById('user-display')) {
-        document.getElementById('user-display').textContent = APP_STATE.userName || 'Usuario';
-        await reloadData();
-        setupNavigation();
-        setupFormListeners();
+        // 4. Validar Usuario y cargar datos del sistema
+        if(userId && document.getElementById('user-display')) {
+            document.getElementById('user-display').textContent = APP_STATE.userName || 'Usuario';
+            
+            // 4. Setup listeners first (safety)
+            setupNavigation();
+            setupFormListeners();
+            
+            // 5 cargar dashboard data
+            await loadCategories();
+            await reloadData();
+
+            // 5 cargar DAP, 6 cargar amigos
+            if (typeof loadDapProcesses === 'function') await loadDapProcesses();
+            if (typeof loadFriendRequests === 'function') await loadFriendRequests();
+            if (typeof loadFriends === 'function') await loadFriends();
+            
+            // Ocultar Loader una vez todo se ha cargado
+            const loader = document.getElementById('loader');
+            if(loader) loader.style.display = 'none';
+        }
+    } catch(err) {
+        console.error("Error inicializando la app:", err);
+        const loader = document.getElementById('loader');
+        if(loader) loader.style.display = 'none';
     }
     
     // 2. Setup menu/logout
@@ -23,14 +43,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (themeToggle) {
         if (localStorage.getItem('finance_theme') === 'dark') {
             document.body.classList.add('dark-theme');
-            themeToggle.textContent = '☀️ Modo Claro';
+            themeToggle.textContent = '\u2699\uFE0F Modo Claro';
             updateChartTheme(true);
         }
         themeToggle.addEventListener('click', () => {
             document.body.classList.toggle('dark-theme');
             const isDark = document.body.classList.contains('dark-theme');
             localStorage.setItem('finance_theme', isDark ? 'dark' : 'light');
-            themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+            themeToggle.textContent = isDark ? '\u2600\uFE0F Modo Claro' : '\uD83C\uDF19 Modo Oscuro';
             updateChartTheme(isDark);
         });
     }
@@ -38,9 +58,63 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function reloadData() {
     await loadUserData(); // from supabase.js
+    await loadCategories(); // ensure categories are loaded/updated
     renderDashboard();
     renderTransactions();
     renderGoals();
+}
+
+// -- Category Management --
+async function loadCategories() {
+    const trxTipo = document.getElementById('trx-tipo');
+    if (!trxTipo) return;
+
+    // Load Default + User Specific categories from table
+    const { data: catData, error } = await supabaseClient
+        .from('user_categories')
+        .select('*')
+        .or(`user_id.eq.${APP_STATE.userId},is_default.eq.true`)
+        .order('is_default', { ascending: false })
+        .order('nombre', { ascending: true });
+
+    if (error) {
+        console.error("Error loading categories", error);
+        return;
+    }
+
+    APP_STATE.categories = catData || [];
+    renderCategoryDropdown();
+}
+
+function renderCategoryDropdown() {
+    const trxTipo = document.getElementById('trx-tipo');
+    const selectCat = document.getElementById('trx-categoria');
+    if (!trxTipo || !selectCat) return;
+
+    const currentType = trxTipo.value; // 'gasto' or 'ingreso'
+    
+    // Remember currently selected if possible
+    const currentVal = selectCat.value;
+
+    selectCat.innerHTML = '';
+    
+    const filteredCats = APP_STATE.categories.filter(c => c.tipo === currentType);
+    
+    // Group by default vs custom if desired, or just list them all.
+    filteredCats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.nombre;
+        // Optionally mark custom ones
+        opt.textContent = c.is_default ? c.nombre : `${c.nombre} (Personalizada)`;
+        opt.dataset.id = c.id;
+        opt.dataset.isDefault = c.is_default;
+        selectCat.appendChild(opt);
+    });
+
+    // Try to re-select
+    if (currentVal && Array.from(selectCat.options).some(o => o.value === currentVal)) {
+        selectCat.value = currentVal;
+    }
 }
 
 function setupNavigation() {
@@ -87,42 +161,146 @@ function setupFormListeners() {
             tipo: document.getElementById('trx-tipo').value,
             nombre: document.getElementById('trx-nombre').value,
             categoria: document.getElementById('trx-categoria').value,
-            monto: parseFloat(document.getElementById('trx-monto').value),
+            monto: parseFloat(document.getElementById('trx-monto').value) || 0,
             fecha: document.getElementById('trx-fecha').value,
             descripcion: document.getElementById('trx-desc').value
         };
 
-        const idEdit = document.getElementById('trx-id').value;
-        if(idEdit) {
-            // Edit
-            await supabaseClient.from('transactions').update(trxData).eq('id', idEdit);
-        } else {
-            // New
-            await supabaseClient.from('transactions').insert([trxData]);
+        try {
+            const idEdit = document.getElementById('trx-id').value;
+            let result;
+            if(idEdit) {
+                // Edit
+                result = await supabaseClient.from('transactions').update(trxData).eq('id', idEdit);
+            } else {
+                // New
+                result = await supabaseClient.from('transactions').insert([trxData]);
+            }
+
+            if(result && result.error) {
+                throw result.error;
+            }
+            
+            showToast(trxData.tipo === 'gasto' ? "Gasto registrado correctamente." : "Ingreso agregado exitosamente.", "success");
+
+            formTrx.reset();
+            cancelTrx.style.display = 'none';
+            btn.textContent = "Guardar Transacción";
+            await reloadData();
+        } catch (err) {
+            console.error(err);
+            showToast("Error al guardar: " + (err.message || "Desconocido"), "error");
+        } finally {
+            btn.disabled = false;
         }
-        
-        formTrx.reset();
-        cancelTrx.style.display = 'none';
-        btn.textContent = "Guardar Transacción";
-        btn.disabled = false;
-        await reloadData();
     });
 
-    // FORM: META
+    // Handle Type Change for Categories
+    const trxTipo = document.getElementById('trx-tipo');
+    if (trxTipo) {
+        trxTipo.addEventListener('change', renderCategoryDropdown);
+    }
+
+    // Handle Adding New Category
+    const btnAddCategory = document.getElementById('btn-add-category');
+    if (btnAddCategory) {
+        btnAddCategory.addEventListener('click', async () => {
+            const currentType = document.getElementById('trx-tipo').value;
+            const newCatName = prompt(`Escribe el nombre de la nueva categoría de ${currentType}:`);
+            
+            if (!newCatName || newCatName.trim() === '') return;
+            
+            // Validate existance
+            if (APP_STATE.categories.some(c => c.nombre.toLowerCase() === newCatName.trim().toLowerCase() && c.tipo === currentType)) {
+                showToast("Esta categoría ya existe.", "error");
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient.from('user_categories').insert([{
+                    user_id: APP_STATE.userId,
+                    nombre: newCatName.trim(),
+                    tipo: currentType,
+                    is_default: false
+                }]);
+
+                if (error) throw error;
+
+                showToast(`Categoría "${newCatName}" agregada.`, "success");
+                await loadCategories();
+                
+                // Select the newly added one
+                const selectCat = document.getElementById('trx-categoria');
+                if (selectCat) selectCat.value = newCatName.trim();
+
+            } catch (err) {
+                console.error(err);
+                showToast("Error al crear la categoría.", "error");
+            }
+        });
+    }
+
+    // Handle Deleting Category
+    const btnDelCategory = document.getElementById('btn-delete-category');
+    if (btnDelCategory) {
+        btnDelCategory.addEventListener('click', async () => {
+            const selectCat = document.getElementById('trx-categoria');
+            if (!selectCat || selectCat.selectedIndex === -1) return;
+            
+            const selectedOpt = selectCat.options[selectCat.selectedIndex];
+            const isDefault = selectedOpt.dataset.isDefault === 'true';
+            const catId = selectedOpt.dataset.id;
+            const catName = selectedOpt.value;
+
+            if (isDefault) {
+                showToast("No puedes eliminar una categoría predeterminada del sistema.", "error");
+                return;
+            }
+
+            if (!confirm(`¿Estás seguro de que deseas eliminar la categoría "${catName}"?`)) return;
+
+            try {
+                const { error } = await supabaseClient.from('user_categories').delete().eq('id', catId);
+                if (error) throw error;
+
+                showToast(`Categoría "${catName}" eliminada.`, "info");
+                await loadCategories(); // refresh dropdown
+                
+            } catch (err) {
+                console.error(err);
+                showToast("Error al eliminar la categoría.", "error");
+            }
+        });
+    }
+
     const formMeta = document.getElementById('form-meta');
     formMeta?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const btnMeta = formMeta.querySelector('button[type="submit"]');
+        if(btnMeta) btnMeta.disabled = true;
+
         const data = {
             user_id: APP_STATE.userId,
             nombre_meta: document.getElementById('meta-nombre').value,
-            monto_objetivo: parseFloat(document.getElementById('meta-objetivo').value),
+            monto_objetivo: parseFloat(document.getElementById('meta-objetivo').value) || 0,
             monto_actual: parseFloat(document.getElementById('meta-actual').value) || 0,
             fecha_limite: document.getElementById('meta-fecha').value || null
         };
 
-        await supabaseClient.from('goals').insert([data]);
-        formMeta.reset();
-        await reloadData();
+        try {
+            const { error } = await supabaseClient.from('goals').insert([data]);
+            if (error) throw error;
+            
+            showToast("Meta creada exitosamente.", "success");
+            formMeta.reset();
+            await reloadData();
+        } catch(err) {
+            console.error(err);
+            showToast("Error al guardar: " + (err.message || "Desconocido"), "error");
+        } finally {
+            const btnMeta = formMeta.querySelector('button[type="submit"]');
+            if(btnMeta) btnMeta.disabled = false;
+        }
     });
 
     // Filtros de tabla
@@ -152,7 +330,7 @@ function renderDashboard() {
     let totalGastos = 0;
 
     trxs.forEach(t => {
-        const v = parseFloat(t.monto);
+        const v = parseFloat(t.monto) || 0;
         if(t.tipo === 'ingreso') totalIngresos += v;
         else totalGastos += v;
     });
@@ -161,8 +339,9 @@ function renderDashboard() {
     document.getElementById('kpi-ingresos').textContent = fmtMoney(totalIngresos);
     document.getElementById('kpi-gastos').textContent = fmtMoney(totalGastos);
 
-    const ut = trxs[0];
-    document.getElementById('kpi-ultimo').textContent = ut ? `${ut.nombre} (${fmtMoney(ut.monto)})` : 'Ninguno';
+    const goalSum = APP_STATE.goals.reduce((acc, g) => acc + parseFloat(g.monto_actual || 0), 0);
+    const ahorrosEl = document.getElementById('kpi-ahorros');
+    if(ahorrosEl) ahorrosEl.textContent = fmtMoney(goalSum);
 
     renderBudgetWidget(trxs);
     generateSmartAnalysis(trxs);
@@ -177,7 +356,7 @@ function renderBudgetWidget(trxs) {
     // Gastos del mes actual
     const mesActual = new Date().toISOString().substring(0,7);
     const gastosMes = trxs.filter(t => t.tipo === 'gasto' && t.fecha.startsWith(mesActual));
-    const totalGastado = gastosMes.reduce((acc, t) => acc + parseFloat(t.monto), 0);
+    const totalGastado = gastosMes.reduce((acc, t) => acc + (parseFloat(t.monto) || 0), 0);
 
     const spentEl = document.getElementById('budget-spent');
     const limitEl = document.getElementById('budget-limit');
@@ -226,7 +405,7 @@ function renderBudgetWidget(trxs) {
                     localStorage.removeItem(`finance_budget_${APP_STATE.userId}`);
                     renderDashboard();
                 } else {
-                    alert("Cantidad inválida.");
+                    showToast("Cantidad inválida.", "error");
                 }
             }
         };
@@ -249,7 +428,7 @@ function generateSmartAnalysis(trxs) {
 
     // 1. Categoría mayor gasto
     const catMap = {};
-    gastosMesActual.forEach(g => { catMap[g.categoria] = (catMap[g.categoria] || 0) + parseFloat(g.monto); });
+    gastosMesActual.forEach(g => { catMap[g.categoria] = (catMap[g.categoria] || 0) + (parseFloat(g.monto) || 0); });
     const topCat = Object.entries(catMap).sort((a,b)=>b[1]-a[1])[0];
     
     if(topCat) {
@@ -259,8 +438,8 @@ function generateSmartAnalysis(trxs) {
     }
 
     // 2. Ahorro
-    const ingrTot = mesActual.filter(t=>t.tipo==='ingreso').reduce((ac,t)=>ac+parseFloat(t.monto), 0);
-    const gastTot = gastosMesActual.reduce((ac,t)=>ac+parseFloat(t.monto), 0);
+    const ingrTot = mesActual.filter(t=>t.tipo==='ingreso').reduce((ac,t)=>ac+(parseFloat(t.monto) || 0), 0);
+    const gastTot = gastosMesActual.reduce((ac,t)=>ac+(parseFloat(t.monto) || 0), 0);
     
     if(gastTot > ingrTot && ingrTot > 0) {
         list.insertAdjacentHTML('beforeend', `<li><span class="text-danger">Aviso:</span> Tus gastos están superando a tus ingresos de este mes.</li>`);
@@ -325,7 +504,7 @@ function exportTransactionsToCSV() {
     }
 
     if(data.length === 0) {
-        alert("No hay transacciones para exportar.");
+        showToast("No hay transacciones para exportar.", "info");
         return;
     }
 
@@ -374,23 +553,67 @@ window.editTrx = (id) => {
 
 window.deleteTrx = async (id) => {
     if(!confirm("¿Deseas eliminar esta transacción?")) return;
-    await supabaseClient.from('transactions').delete().eq('id', id);
-    await reloadData();
+    const { error } = await supabaseClient.from('transactions').delete().eq('id', id);
+    if(error) {
+        showToast("Error al eliminar la transacción.", "error");
+    } else {
+        showToast("Transacción eliminada correctamente.", "info");
+        await reloadData();
+    }
 };
 
 window.deleteAllTrx = async () => {
     if(!APP_STATE.userId) return;
-    if(!confirm("⚠️ ¿Estás COMPLETAMENTE SEGURO de querer borrar TODOS tus ingresos y gastos? Esta acción no se puede deshacer.")) return;
+    if(!confirm("\u26A0\uFE0F ¿Estás COMPLETAMENTE SEGURO de querer borrar TODOS tus ingresos y gastos? Esta acción no se puede deshacer.")) return;
     
     // Delete all transactions where user_id matches the current user
-    await supabaseClient.from('transactions').delete().eq('user_id', APP_STATE.userId);
-    await reloadData();
+    const { error } = await supabaseClient.from('transactions').delete().eq('user_id', APP_STATE.userId);
+    if(error) {
+        showToast("Error al borrar el historial.", "error");
+    } else {
+        showToast("Historial borrado por completo.", "info");
+        await reloadData();
+    }
 };
 
 window.deleteGoal = async (id) => {
     if(!confirm("¿Eliminar meta?")) return;
-    await supabaseClient.from('goals').delete().eq('id', id);
-    await reloadData();
+    const { error } = await supabaseClient.from('goals').delete().eq('id', id);
+    if(error) {
+        showToast("Error al eliminar la meta.", "error");
+    } else {
+        showToast("Meta eliminada.", "info");
+        await reloadData();
+    }
+};
+
+window.addFundsGoal = async (id) => {
+    if(!APP_STATE.userId) return;
+    const g = APP_STATE.goals.find(x => x.id === id);
+    if(!g) return;
+    
+    const val = prompt(`Ingresa el monto a sumar para la meta "${g.nombre_meta}":`);
+    if(val !== null) {
+        const amount = parseFloat(val);
+        if(!isNaN(amount) && amount > 0) {
+            const current = parseFloat(g.monto_actual);
+            const newTotal = current + amount;
+            
+            const { error } = await supabaseClient
+                .from('goals')
+                .update({ monto_actual: newTotal })
+                .eq('id', id);
+                
+            if(error) {
+                showToast("Error al sumar ahorro: " + error.message, "error");
+            } else {
+                showToast(`Se sumaron ${fmtMoney(amount)} a tu meta.`, "success");
+                await reloadData();
+            }
+        } else {
+            showToast("Hubo un problema registrando el movimiento.", "error");
+        }
+    }
 };
 
 function renderGoals() {
@@ -409,7 +632,7 @@ function renderGoals() {
         const pct = Math.min(100, Math.max(0, (curr / obj) * 100)); // Clamp 0-100
         const restante = Math.max(0, obj - curr);
 
-        const fechaSrt = g.fecha_limite ? `<p style="font-size: 0.8rem; margin-top: 0.5rem; color:var(--text-muted)">📅 Fecha límite: ${g.fecha_limite}</p>` : '';
+        const fechaSrt = g.fecha_limite ? `<p style="font-size: 0.8rem; margin-top: 0.5rem; color:var(--text-muted)">\u23F3 Fecha límite: ${g.fecha_limite}</p>` : '';
 
         goalsC.insertAdjacentHTML('beforeend', `
             <div class="goal-card">
@@ -427,10 +650,42 @@ function renderGoals() {
                 </p>
                 ${fechaSrt}
                 <div class="goal-actions">
-                    <button class="btn-secondary" onclick="deleteGoal('${g.id}')">Eliminar Meta</button>
-                    <!-- In a real app we would have 'add funds' button logic here -->
+                    <button class="btn-primary" onclick="addFundsGoal('${g.id}')">Añadir Fondos</button>
+                    <button class="btn-secondary" onclick="deleteGoal('${g.id}')">Eliminar</button>
                 </div>
             </div>
         `);
     });
 }
+
+// Custom Toast Notification System
+window.showToast = function(message, type = "info") {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    
+    // Select Icon based on type
+    let icon = "\u2139\uFE0F";
+    if (type === "success") icon = "\u2705";
+    if (type === "error") icon = "\u274C";
+
+    toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+    
+    container.appendChild(toast);
+
+    // Auto remove after 4.5 seconds
+    setTimeout(() => {
+        toast.style.animation = "slideOut 0.3s ease-in forwards";
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.parentElement.removeChild(toast);
+            }
+        }, 300);
+    }, 4500);
+};

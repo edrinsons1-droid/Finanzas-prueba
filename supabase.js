@@ -4,17 +4,49 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+let userId = null;
+
 // Global State
 const APP_STATE = {
-    userId: localStorage.getItem('finance_user_id'),
-    userName: localStorage.getItem('finance_user_name'),
+    userId: null,
+    userName: null,
     transactions: [],
     goals: []
 };
 
+async function initUser() {
+    try {
+        const { data, error } = await supabaseClient.auth.getUser();
+        if (error || !data || !data.user) {
+            console.warn("No active session or error fetching user:", error?.message);
+            return; // userId remains null
+        }
+        
+        const user = data.user;
+        userId = user.id;
+        APP_STATE.userId = user.id;
+        APP_STATE.userName = localStorage.getItem('finance_user_name') || (user.email ? user.email.split('@')[0] : 'Usuario');
+        
+        // Ensure user exists in public.users to prevent Foreign Key constraint errors 
+        // when inserting transactions, goals, etc.
+        await supabaseClient.from('users').upsert([
+            { 
+                id: user.id, 
+                email: user.email || '', 
+                nombre: APP_STATE.userName,
+                password: 'managed_by_auth' 
+            }
+        ], { onConflict: 'id' }).catch((err) => console.error("Error sync public.users:", err));
+    } catch (criticalErr) {
+        console.error("Critical error in initUser:", criticalErr);
+    }
+}
+
 // Check authentication
 function requireAuth() {
-    if (!APP_STATE.userId && !window.location.href.includes('login') && !window.location.href.includes('index')) {
+    if (!userId && !window.location.href.includes('login') && !window.location.href.includes('index')) {
+        localStorage.removeItem('finance_user_id');
+        localStorage.removeItem('finance_user_name');
         window.location.href = 'login.html';
     }
 }
@@ -30,7 +62,7 @@ async function loadUserData() {
         .eq('user_id', APP_STATE.userId)
         .order('fecha', { ascending: false });
         
-    if(!resTrx.error) APP_STATE.transactions = resTrx.data;
+    if(!resTrx.error) APP_STATE.transactions = resTrx.data || [];
 
     // Fetch Goals
     const resGoals = await supabaseClient
@@ -38,7 +70,7 @@ async function loadUserData() {
         .select('*')
         .eq('user_id', APP_STATE.userId);
         
-    if(!resGoals.error) APP_STATE.goals = resGoals.data;
+    if(!resGoals.error) APP_STATE.goals = resGoals.data || [];
 }
 
 // Basic formater
@@ -46,4 +78,4 @@ const fmtMoney = (val) => {
     return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(val);
 };
 
-requireAuth();
+// requireAuth is called by app.js, DO NOT call it globally here or it causes a loop.
